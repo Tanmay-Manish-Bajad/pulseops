@@ -35,19 +35,23 @@ test('Unknown route returns structured 404 JSON error', async () => {
   assert.match(body.error, /Route not found/);
 });
 
-test('Invalid ObjectId on service and incident endpoints returns 400', async () => {
-  const [svcRes, incRes, noteRes] = await Promise.all([
+test('Invalid ObjectId on service, incident, and serviceId query returns 400', async () => {
+  const [svcRes, incRes, noteRes, queryRes] = await Promise.all([
     fetch(`${baseUrl}/api/services/not-valid-id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
     fetch(`${baseUrl}/api/incidents/bad-id`, { method: 'DELETE' }),
     fetch(`${baseUrl}/api/incidents/bad-id/notes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"note":"hi"}' }),
+    fetch(`${baseUrl}/api/incidents?serviceId=bad-id`),
   ]);
 
   assert.equal(svcRes.status, 400);
   assert.equal(incRes.status, 400);
   assert.equal(noteRes.status, 400);
+  assert.equal(queryRes.status, 400);
 
   const svcBody = await svcRes.json();
+  const queryBody = await queryRes.json();
   assert.match(svcBody.error, /not a valid ObjectId/);
+  assert.match(queryBody.error, /not a valid ObjectId/);
 });
 
 test('POST /api/incidents/:id/notes rejects empty timeline note with 400', async () => {

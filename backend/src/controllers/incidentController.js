@@ -1,7 +1,7 @@
 import { Incident } from '../models/Incident.js';
 import { Service } from '../models/Service.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
-import { pickAllowed, escapeRegex } from '../middleware/validate.js';
+import { pickAllowed, escapeRegex, assertValidObjectId } from '../middleware/validate.js';
 import { validateStatusTransition } from '../utils/readiness.js';
 
 export const listIncidents = asyncHandler(async (req, res) => {
@@ -9,7 +9,10 @@ export const listIncidents = asyncHandler(async (req, res) => {
   const filter = {};
   if (status) filter.status = status;
   if (severity) filter.severity = severity;
-  if (serviceId) filter.service = serviceId;
+  if (serviceId) {
+    assertValidObjectId(serviceId, 'serviceId');
+    filter.service = serviceId;
+  }
   if (search) {
     const safeSearch = escapeRegex(search);
     filter.$or = [

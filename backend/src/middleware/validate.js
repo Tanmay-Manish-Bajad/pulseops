@@ -2,15 +2,25 @@ import mongoose from 'mongoose';
 import { AppError } from './errorHandler.js';
 
 /**
+ * Validate a Mongo ObjectId string and throw a consistent 400 AppError if malformed.
+ */
+export function assertValidObjectId(value, label = 'id') {
+  if (!mongoose.Types.ObjectId.isValid(value)) {
+    throw new AppError(`Invalid ${label}: "${value}" is not a valid ObjectId`, 400);
+  }
+}
+
+/**
  * Express middleware ensuring :id (or specified param) is a valid Mongo ObjectId.
  */
 export function validateObjectId(paramName = 'id') {
   return (req, _res, next) => {
-    const value = req.params[paramName];
-    if (!mongoose.Types.ObjectId.isValid(value)) {
-      return next(new AppError(`Invalid ${paramName}: "${value}" is not a valid ObjectId`, 400));
+    try {
+      assertValidObjectId(req.params[paramName], paramName);
+      return next();
+    } catch (err) {
+      return next(err);
     }
-    return next();
   };
 }
 
